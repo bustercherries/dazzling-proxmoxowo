@@ -10,7 +10,7 @@ set -u
 trap 'echo "Error in line $LINENO"' ERR
 
 ### Variables
-USERNAME="userapp"
+USERNAME="roza"
 
 ### install vim
 #sudo apt install vim
@@ -35,20 +35,22 @@ else
     echo "User $USERNAME already exits."
 fi
 
-### userapp without asking for a password
+### userapp using sudo without asking for a password
 echo "$USERNAME ALL=(ALL) NOPASSWD:ALL" | sudo tee "/etc/sudoers.d/$USERNAME" >/dev/null
+#sudo groupadd docker
 sudo usermod -aG docker $USERNAME
 sudo chmod 0440 /etc/sudoers.d/$USERNAME
 ### validation:
 sudo visudo -c -f /etc/sudoers.d/$USERNAME
 
-### removing loging via root via ssh
+### removing loging for a root user via ssh
 sudo sed -i 's/^#\?PermitRootLogin .*/PermitRootLogin no/' /etc/ssh/sshd_config
 sudo sshd -t || {
     echo "SSH config is invalid. Check it."
     exit 1
 }
 sudo systemctl restart ssh
+sudo systemctl status ssh
 
 ### 2. Install docker + compose
 echo "Installing the docker now."
@@ -73,12 +75,15 @@ _EOF
 
 sudo apt update
 
+### ADD INSTALLING DNSUTILS and IPUTILS
+
 # install docker packages
 sudo apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 
 # checking if docker has been installed
 docker --version
 
+: <<'COMMENT'
 ### 3. Set up Immich directory and files
 ## create a directory for immich
 echo "Now installing immich."
@@ -89,6 +94,7 @@ cd /opt/immich-app
 whoami
 pwd
 ls -ld .
+
 
 ## Get docker-compose.yml file
 [ -f docker-compose.yml ] || wget -O docker-compose.yml https://github.com/immich-app/immich/releases/latest/download/docker-compose.yml
@@ -114,3 +120,7 @@ sudo sed -i "s|^DB_DATA_LOCATION=.*|DB_DATA_LOCATION=$DB_DATA_LOCATION|" .env
 
 ## start containers
 sudo docker compose up -d
+
+COMMENT
+
+# Updates 

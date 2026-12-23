@@ -6,6 +6,9 @@ set -e
 ## exit if there is unbound (unused) variable 
 set -u
 
+## show error in what line
+trap 'echo "Error in line $LINENO"' ERR
+
 ### downloading the ISO from ubuntu page
 ISO_PATH="/var/lib/vz/template/iso/ubuntu-22.04.5-live-server-amd64.iso"
 mkdir -p /var/lib/vz/template/iso
@@ -22,7 +25,8 @@ pvesm list local --content iso
 
 ### VMs varibales
 VMID="$1"
-VM_NAME="$VMID-VM"
+VMNAME="$2"
+VM_NAME="$VMNAME"
 MEMORY=2048
 CORES=2
 BRIDGE="vmbr0"
@@ -40,7 +44,7 @@ create_VM(){
   --net0 virtio,bridge=$BRIDGE,firewall=1 \
   --ostype l26 \
   --scsihw virtio-scsi-pci \
-  --scsi0 local-lvm:26
+  --scsi0 local-lvm:12
 
   ### setting cpu
   qm set "$VMID" --cpu host
@@ -71,8 +75,8 @@ echo "VM $VMID started. Please proceed with the installation via the Proxmox web
 ### after installation, detach ISO 
 #qm set "$VMID" --cdrom none
 ### due to installation leaving half space free do:
-sudo lvextend -l +100%FREE /dev/ubuntu-vg/ubuntu-lv
-sudo resize2fs /dev/ubuntu-vg/ubuntu-lv
+# sudo lvextend -l +100%FREE /dev/ubuntu-vg/ubuntu-lv
+# sudo resize2fs /dev/ubuntu-vg/ubuntu-lv
 
 ### checking the status of newy created VM
 if qm status "$VMID" | grep -q "status: running"; then
